@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System - Spring Boot MVC</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-primary mb-4">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1">Library Management System (Spring Boot MVC)</span>
+        <div class="d-flex gap-2">
+            <a href="/swagger-ui.html" target="_blank" class="btn btn-outline-light btn-sm">Swagger API Docs</a>
+            <a href="/h2-console" target="_blank" class="btn btn-outline-light btn-sm">H2 DB Console</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Book Titles</h6>
+                    <h3 th:text="${#lists.size(books)}">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">Issue Records</h6>
+                    <h3 th:text="${#lists.size(issues)}">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h6 class="text-muted">Librarians</h6>
+                    <h3 th:text="${#lists.size(librarians)}">0</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Books Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold">Books Catalog</div>
+        <div class="card-body">
+            <form th:action="@{/books/add}" method="post" class="row g-2 mb-3">
+                <div class="col-md-2"><input type="text" name="callno" class="form-control" placeholder="Call No" required></div>
+                <div class="col-md-3"><input type="text" name="name" class="form-control" placeholder="Book Name" required></div>
+                <div class="col-md-2"><input type="text" name="author" class="form-control" placeholder="Author" required></div>
+                <div class="col-md-2"><input type="text" name="publisher" class="form-control" placeholder="Publisher" required></div>
+                <div class="col-md-1"><input type="number" name="quantity" class="form-control" placeholder="Qty" min="1" required></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Add Book</button></div>
+            </form>
+            <table class="table table-sm table-striped align-middle">
+                <thead>
+                <tr><th>Call No</th><th>Name</th><th>Author</th><th>Publisher</th><th>Available</th><th>Issued</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${books}">
+                    <td th:text="${b.callno}"></td>
+                    <td th:text="${b.name}"></td>
+                    <td th:text="${b.author}"></td>
+                    <td th:text="${b.publisher}"></td>
+                    <td th:text="${b.quantity}"></td>
+                    <td th:text="${b.issued}"></td>
+                    <td>
+                        <form th:action="@{'/books/delete/' + ${b.id}}" method="post">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Issue & Return Books -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold">Issue / Return Books</div>
+        <div class="card-body">
+            <div class="row g-3 mb-3">
+                <div class="col-md-8">
+                    <form th:action="@{/issues/issue}" method="post" class="row g-2">
+                        <div class="col-md-3"><input type="text" name="bookCallno" class="form-control" placeholder="Call No" required></div>
+                        <div class="col-md-2"><input type="number" name="studentId" class="form-control" placeholder="Student ID" required></div>
+                        <div class="col-md-3"><input type="text" name="studentName" class="form-control" placeholder="Student Name" required></div>
+                        <div class="col-md-2"><input type="text" name="studentContact" class="form-control" placeholder="Contact" required></div>
+                        <div class="col-md-2"><button type="submit" class="btn btn-success w-100">Issue</button></div>
+                    </form>
+                </div>
+                <div class="col-md-4">
+                    <form th:action="@{/issues/return}" method="post" class="row g-2">
+                        <div class="col-md-4"><input type="text" name="bookCallno" class="form-control" placeholder="Call No" required></div>
+                        <div class="col-md-4"><input type="number" name="studentId" class="form-control" placeholder="Student ID" required></div>
+                        <div class="col-md-4"><button type="submit" class="btn btn-warning w-100">Return</button></div>
+                    </form>
+                </div>
+            </div>
+            <table class="table table-sm table-striped">
+                <thead>
+                <tr><th>Book Call No</th><th>Student ID</th><th>Student Name</th><th>Contact</th><th>Issued Date</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${issues}">
+                    <td th:text="${i.bookCallno}"></td>
+                    <td th:text="${i.studentId}"></td>
+                    <td th:text="${i.studentName}"></td>
+                    <td th:text="${i.studentContact}"></td>
+                    <td th:text="${#temporals.format(i.issuedDate, 'yyyy-MM-dd HH:mm')}"></td>
+                    <td>
+                        <span th:if="${i.returned}" class="badge bg-secondary">Returned</span>
+                        <span th:unless="${i.returned}" class="badge bg-primary">Issued</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Librarians Section -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">Librarians</div>
+        <div class="card-body">
+            <form th:action="@{/librarians/add}" method="post" class="row g-2 mb-3">
+                <div class="col-md-2"><input type="text" name="name" class="form-control" placeholder="Name" required></div>
+                <div class="col-md-2"><input type="password" name="password" class="form-control" placeholder="Password" required></div>
+                <div class="col-md-2"><input type="email" name="email" class="form-control" placeholder="Email" required></div>
+                <div class="col-md-2"><input type="text" name="address" class="form-control" placeholder="Address" required></div>
+                <div class="col-md-1"><input type="text" name="city" class="form-control" placeholder="City" required></div>
+                <div class="col-md-1"><input type="text" name="contact" class="form-control" placeholder="Contact" required></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-dark w-100">Add Librarian</button></div>
+            </form>
+            <table class="table table-sm table-striped align-middle">
+                <thead>
+                <tr><th>Name</th><th>Email</th><th>City</th><th>Contact</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="l : ${librarians}">
+                    <td th:text="${l.name}"></td>
+                    <td th:text="${l.email}"></td>
+                    <td th:text="${l.city}"></td>
+                    <td th:text="${l.contact}"></td>
+                    <td>
+                        <form th:action="@{'/librarians/delete/' + ${l.id}}" method="post">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>
